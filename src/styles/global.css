@@ -4,8 +4,7 @@
 
 @layer base {
   :root {
-    --color-primary: 20 157 221;
-    --color-primary-rgb: 20, 157, 221;
+    --color-primary: 29 130 156;
   }
 
   html {
@@ -13,166 +12,143 @@
   }
 
   body {
-    @apply bg-white dark:bg-dark-bg text-gray-900 dark:text-gray-100 font-sans transition-colors duration-300;
+    @apply bg-white text-slate-900 antialiased dark:bg-dark-bg dark:text-slate-100 font-sans;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
 
   ::selection {
-    @apply bg-primary-500/30 text-primary-900 dark:text-primary-100;
+    @apply bg-primary-200 text-primary-950 dark:bg-primary-800 dark:text-primary-50;
   }
 
-  ::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
+  /* Visible keyboard focus everywhere, even where a component forgot one. */
+  :focus-visible {
+    outline: 2px solid rgb(var(--color-primary));
+    outline-offset: 2px;
   }
 
-  ::-webkit-scrollbar-track {
-    @apply bg-gray-100 dark:bg-dark-bg;
+  /* Anchored sections clear the sticky top nav. */
+  section[id] {
+    scroll-margin-top: 5.5rem;
   }
 
-  ::-webkit-scrollbar-thumb {
-    @apply bg-primary-500/50 rounded-full hover:bg-primary-500 transition-colors;
-  }
-
-  ::-webkit-scrollbar-corner {
-    @apply bg-gray-100 dark:bg-dark-bg;
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
   }
 }
 
 @layer components {
   .container-custom {
-    @apply max-w-7xl mx-auto px-4 sm:px-6 lg:px-8;
+    @apply mx-auto w-full max-w-6xl px-5 sm:px-8;
   }
 
   .section {
-    @apply py-16 sm:py-24 lg:py-32;
+    @apply py-20 sm:py-24;
+  }
+
+  /* Numbered mono section label, e.g. "01 — Work". */
+  .section-label {
+    @apply mb-4 flex items-center gap-3 font-mono text-xs font-medium uppercase tracking-[0.18em] text-primary-700 dark:text-primary-300;
+  }
+  .section-label::after {
+    content: "";
+    @apply h-px flex-1 bg-slate-200 dark:bg-dark-border;
   }
 
   .section-title {
-    @apply text-3xl sm:text-4xl font-heading font-bold text-gray-900 dark:text-white mb-4;
+    @apply font-heading text-3xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-4xl;
   }
 
   .section-subtitle {
-    @apply text-lg text-gray-600 dark:text-gray-300 max-w-2xl;
+    @apply max-w-2xl text-lg leading-relaxed text-slate-600 dark:text-slate-300;
   }
 
   .btn {
-    @apply inline-flex items-center justify-center px-6 py-3 font-medium rounded-lg transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed;
+    @apply inline-flex min-h-[44px] items-center justify-center rounded-md px-6 py-3 font-medium transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 dark:focus:ring-offset-dark-bg;
   }
 
   .btn-primary {
-    @apply btn bg-primary-500 text-white hover:bg-primary-600 focus:ring-primary-500 shadow-lg shadow-primary-500/25;
+    @apply btn bg-primary-700 text-white hover:bg-primary-800 focus:ring-primary-500 dark:bg-primary-600 dark:hover:bg-primary-500;
   }
 
   .btn-secondary {
-    @apply btn bg-gray-100 dark:bg-dark-card text-gray-900 dark:text-white hover:bg-gray-200 dark:hover:bg-gray-700 focus:ring-gray-500 border border-gray-200 dark:border-dark-border;
+    @apply btn border border-slate-300 bg-white text-slate-900 hover:border-slate-400 hover:bg-slate-50 focus:ring-slate-400 dark:border-dark-border dark:bg-dark-card dark:text-white dark:hover:bg-ink-700;
   }
 
   .btn-outline {
-    @apply btn border-2 border-primary-500 text-primary-500 hover:bg-primary-500 hover:text-white focus:ring-primary-500;
+    @apply btn border border-primary-700 text-primary-700 hover:bg-primary-700 hover:text-white focus:ring-primary-500 dark:border-primary-300 dark:text-primary-300 dark:hover:bg-primary-300 dark:hover:text-dark-bg;
   }
 
+  /* One card radius, borders over shadows. */
   .card {
-    @apply bg-white dark:bg-dark-card rounded-xl shadow-sm dark:shadow-none border border-gray-100 dark:border-dark-border overflow-hidden transition-all duration-300 hover:shadow-lg hover:border-primary-500/20;
+    @apply overflow-hidden rounded-lg border border-slate-200 bg-white transition-colors duration-200 hover:border-primary-300 dark:border-dark-border dark:bg-dark-card dark:hover:border-primary-700;
   }
 
-  /*
-   * Entrance for cards that also tilt.
-   *
-   * A CSS animation outranks an inline transform in the cascade, so a card
-   * cannot carry both an `animate-*` entrance and pointer-driven tilt: the
-   * animation keeps owning `transform` and the tilt never becomes visible.
-   * Cards therefore fade in via `opacity` only, which composes cleanly with the
-   * tilt transform written by utils/tilt.ts.
-   *
-   * Visible is the default and only `html.js` hides the card. Anything that
-   * stops the reveal script from running - a JS error, a blocked chunk, a
-   * disabled observer - then leaves the card readable instead of invisible.
-   */
-  .card-fade {
-    @apply opacity-100;
+  /* Scroll reveal: visible by default, only html.js hides until observed. */
+  html.js .reveal {
+    opacity: 0;
+    transform: translateY(16px);
+    transition: opacity 0.6s ease-out, transform 0.6s ease-out;
   }
-
-  html.js .card-fade {
-    @apply opacity-0 transition-opacity duration-700 ease-out;
+  html.js .reveal.is-visible {
+    opacity: 1;
+    transform: none;
   }
-
-  html.js .card-fade.is-visible {
-    @apply opacity-100;
+  @media (prefers-reduced-motion: reduce) {
+    html.js .reveal {
+      opacity: 1;
+      transform: none;
+      transition: none;
+    }
   }
 
   .input {
-    @apply w-full px-4 py-3 rounded-lg border border-gray-200 dark:border-dark-border bg-white dark:bg-dark-bg text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all duration-200;
+    @apply w-full rounded-md border border-slate-300 bg-white px-4 py-3 text-slate-900 placeholder-slate-400 transition-colors duration-200 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-primary-500 dark:border-dark-border dark:bg-dark-bg dark:text-white;
   }
 
   .label {
-    @apply block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1;
+    @apply mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300;
+  }
+
+  .field-error {
+    @apply mt-1.5 text-sm font-medium text-red-700 dark:text-red-400;
+  }
+
+  .input[aria-invalid="true"] {
+    @apply border-red-500 focus:ring-red-500;
   }
 
   .badge {
-    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium;
+    @apply inline-flex items-center rounded px-2 py-0.5 text-xs font-medium;
   }
 
   .badge-primary {
-    @apply badge bg-primary-100 dark:bg-primary-900/30 text-primary-700 dark:text-primary-300;
+    @apply badge bg-primary-50 text-primary-800 dark:bg-primary-900/40 dark:text-primary-200;
   }
 
   .badge-success {
-    @apply badge bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300;
+    @apply badge bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300;
   }
 
-  .badge-warning {
-    @apply badge bg-yellow-100 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-300;
+  /* Mono tech tag used on projects and stack groups. */
+  .tech-tag {
+    @apply inline-flex items-center rounded border border-slate-200 bg-slate-50 px-2 py-0.5 font-mono text-[11px] leading-5 text-slate-600 dark:border-dark-border dark:bg-ink-800 dark:text-slate-300;
   }
 
   .link {
-    @apply text-primary-500 hover:text-primary-600 dark:hover:text-primary-400 transition-colors underline-offset-2 hover:underline;
-  }
-}
-
-@layer utilities {
-  /* Visually hidden but available to assistive tech (used for live regions). */
-  .sr-only {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-    border-width: 0;
+    @apply text-primary-700 underline-offset-2 transition-colors hover:text-primary-800 hover:underline dark:text-primary-300 dark:hover:text-primary-200;
   }
 
-  .text-balance {
-    text-wrap: balance;
-  }
-
-  .animate-delay-100 {
-    animation-delay: 100ms;
-  }
-
-  .animate-delay-200 {
-    animation-delay: 200ms;
-  }
-
-  .animate-delay-300 {
-    animation-delay: 300ms;
-  }
-
-  .animate-delay-400 {
-    animation-delay: 400ms;
-  }
-
-  .animate-delay-500 {
-    animation-delay: 500ms;
-  }
-
-  .gradient-text {
-    @apply bg-clip-text text-transparent bg-gradient-to-r from-primary-500 to-primary-700 dark:from-primary-400 dark:to-primary-600;
-  }
-
-  .glass {
-    @apply bg-white/80 dark:bg-dark-card/80 backdrop-blur-lg border border-white/20 dark:border-dark-border/50;
+  /* Active top-nav link (toggled by the scroll observer in Layout). */
+  .nav-link.nav-active {
+    @apply text-primary-700 dark:text-primary-300;
   }
 }

@@ -5,40 +5,51 @@ import { withBase, imageSrc } from '@/utils/paths';
 
 interface Props {
   currentSlug: string;
+  category?: string;
+  technologies?: string[];
 }
 
-const { currentSlug } = Astro.props;
+const { currentSlug, category, technologies = [] } = Astro.props;
 const allProjects = await getCollection('projects');
+// Deterministic relevance: same category, then shared technologies, then
+// featured, then newest. (Was Math.random(), so every build differed.)
+const score = (p: (typeof allProjects)[number]) =>
+  (p.data.category === category ? 4 : 0) +
+  p.data.technologies.filter((tech) => technologies.includes(tech)).length +
+  (p.data.featured ? 1 : 0);
 const relatedProjects = allProjects
-  .filter(p => p.slug !== currentSlug)
-  .sort(() => Math.random() - 0.5)
+  .filter((p) => p.slug !== currentSlug)
+  .sort((a, b) => score(b) - score(a) || new Date(b.data.startDate).getTime() - new Date(a.data.startDate).getTime())
   .slice(0, 3);
 ---
 
 <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
   {relatedProjects.map((project, index) => (
-    <article class="card overflow-hidden animate-fade-in animate-slide-up" style={`animation-delay: ${index * 100}ms`}>
-      <a href={withBase(`/project/${project.slug}/`)} class="block">
+    <article class="card reveal">
+      <a href={withBase(`/project/${project.slug}/`)} class="group block h-full focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-dark-card">
         <div class="relative aspect-video overflow-hidden">
           <img
             src={imageSrc(project.data.image)}
-            alt=""
-            class="w-full h-full object-cover transition-transform duration-500 hover:scale-105"
+            alt={`Screenshot of ${project.data.title}`}
+            class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+            width="800"
+            height="450"
             loading="lazy"
+            decoding="async"
           />
         </div>
         <div class="p-5">
           <div class="flex items-center gap-2 mb-2">
-            <span class="badge-primary text-xs">{project.data.category}</span>
+            <span class="font-mono text-xs uppercase tracking-[0.14em] text-slate-500 dark:text-slate-400">{project.data.category}</span>
           </div>
-          <h3 class="font-heading font-bold text-gray-900 dark:text-white mb-2 line-clamp-1 group-hover:text-primary-500 transition-colors">{project.data.title}</h3>
-          <p class="text-sm text-gray-500 dark:text-gray-400 mb-3 line-clamp-2">{project.data.description}</p>
+          <h3 class="font-heading font-bold tracking-tight text-slate-900 dark:text-white mb-2 line-clamp-1 group-hover:text-primary-700 dark:group-hover:text-primary-300 transition-colors">{project.data.title}</h3>
+          <p class="text-sm text-slate-500 dark:text-slate-400 mb-3 line-clamp-2">{project.data.description}</p>
           <div class="flex flex-wrap gap-1">
             {project.data.technologies.slice(0, 3).map(tech => (
-              <span class="badge bg-gray-100 dark:bg-dark-border text-gray-600 dark:text-gray-300 text-xs">{tech}</span>
+              <span class="tech-tag">{tech}</span>
             ))}
             {project.data.technologies.length > 3 && (
-              <span class="badge bg-gray-100 dark:bg-dark-border text-gray-500 dark:text-gray-400 text-xs">+{project.data.technologies.length - 3}</span>
+              <span class="tech-tag">+{project.data.technologies.length - 3}</span>
             )}
           </div>
         </div>

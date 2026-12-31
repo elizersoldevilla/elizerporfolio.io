@@ -2,23 +2,23 @@
 // Main Layout Component
 import Header from '@/components/Header.astro';
 import Footer from '@/components/Footer.astro';
-import ThemeToggle from '@/components/ThemeToggle.astro';
 import { withBase } from '@/utils/paths';
 import '@/styles/global.css';
-import '@/styles/depth.css';
 
 interface Props {
   title: string;
   description?: string;
   ogImage?: string;
+  ogType?: string;
   canonicalURL?: string;
   noIndex?: boolean;
 }
 
 const {
   title,
-  description = 'Elizer Soldevilla - IT Technician & Programmer. Building scalable hospital systems and web applications with PHP, Laravel, Vue.js, and modern technologies.',
+  description = 'Elizer John B. Soldevilla is a full-stack developer and IT technician building hospital systems for Taguig City General Hospital with Laravel, PHP, Vue.js, and MySQL.',
   ogImage = '/images/og-image.jpg',
+  ogType = 'website',
   canonicalURL,
   noIndex = false
 } = Astro.props;
@@ -37,7 +37,7 @@ const normPath =
   rawPath.endsWith('/') || ASSET_EXT.test(rawPath) ? rawPath : `${rawPath}/`;
 
 const pageURL = canonicalURL || `${siteURL}${normPath}`;
-const pageTitle = title ? `${title} | Elizer Soldevilla` : 'Elizer Soldevilla | IT Technician & Programmer';
+const pageTitle = title ? `${title} | Elizer Soldevilla` : 'Elizer Soldevilla | Full-Stack Developer & IT Technician';
 const ogImageURL = `${siteURL}${withBase(ogImage)}`;
 ---
 
@@ -48,20 +48,32 @@ const ogImageURL = `${siteURL}${withBase(ogImage)}`;
   <!--
     Marks that scripting is available, before first paint.
 
-    Only `html.js .card-fade` hides a card, so if this never runs (JS blocked,
+    Only `html.js .reveal` hides an element, so if this never runs (JS blocked,
     chunk failed to load) the cards are simply visible rather than stuck at
     opacity 0. Inlined and synchronous on purpose: a deferred or async script
     would run after paint and flash the cards visible before hiding them.
   -->
-  <script is:inline>document.documentElement.classList.add('js');</script>
+  <script is:inline>
+    document.documentElement.classList.add('js');
+    // Apply the saved/system theme before first paint so there is no
+    // light-to-dark flash. ThemeToggle only persists on an explicit click.
+    try {
+      var saved = localStorage.getItem('theme');
+      if (saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+        document.documentElement.classList.add('dark');
+      }
+    } catch (e) { /* storage unavailable: fall back to light */ }
+  </script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0a0f1a">
   <meta name="generator" content={Astro.generator}>
 
   <!-- Primary Meta Tags -->
   <title>{pageTitle}</title>
   <meta name="title" content={pageTitle}>
   <meta name="description" content={description}>
-  <meta name="keywords" content="Elizer Soldevilla, IT Technician, Programmer, Web Developer, Laravel, PHP, Vue.js, Portfolio, Taguig City General Hospital">
+  <meta name="keywords" content="Elizer Soldevilla, Full-Stack Developer, IT Technician, Programmer, Laravel, PHP, Vue.js, MySQL, Hospital Systems, Taguig City General Hospital, Portfolio">
   <meta name="author" content="Elizer Soldevilla">
   <meta name="robots" content={noIndex ? 'noindex, nofollow' : 'index, follow'}>
 
@@ -69,18 +81,21 @@ const ogImageURL = `${siteURL}${withBase(ogImage)}`;
   <link rel="canonical" href={pageURL}>
 
   <!-- Open Graph / Facebook -->
-  <meta property="og:type" content="website">
+  <meta property="og:type" content={ogType}>
+  <meta property="og:site_name" content="Elizer Soldevilla Portfolio">
+  <meta property="og:locale" content="en_PH">
   <meta property="og:url" content={pageURL}>
   <meta property="og:title" content={pageTitle}>
   <meta property="og:description" content={description}>
   <meta property="og:image" content={ogImageURL}>
+  <meta property="og:image:alt" content={pageTitle}>
 
   <!-- Twitter -->
-  <meta property="twitter:card" content="summary_large_image">
-  <meta property="twitter:url" content={pageURL}>
-  <meta property="twitter:title" content={pageTitle}>
-  <meta property="twitter:description" content={description}>
-  <meta property="twitter:image" content={ogImageURL}>
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:url" content={pageURL}>
+  <meta name="twitter:title" content={pageTitle}>
+  <meta name="twitter:description" content={description}>
+  <meta name="twitter:image" content={ogImageURL}>
 
   <!-- Favicon -->
   <link rel="icon" type="image/png" sizes="32x32" href={withBase('/images/favicon.png')}>
@@ -93,14 +108,17 @@ const ogImageURL = `${siteURL}${withBase(ogImage)}`;
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
   <!-- Google Fonts -->
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 
   <!-- JSON-LD Structured Data -->
   <script type="application/ld+json" set:html={JSON.stringify({
     '@context': 'https://schema.org',
     '@type': 'Person',
-    name: 'Elizer Soldevilla',
-    url: pageURL,
+    name: 'Elizer John B. Soldevilla',
+    alternateName: 'Elizer Soldevilla',
+    url: `${siteURL}${basePath}/`,
+    email: 'mailto:elizersoldevilla123@gmail.com',
+    address: { '@type': 'PostalAddress', addressLocality: 'Taguig City', addressCountry: 'PH' },
     image: `${siteURL}${withBase('/images/Soldevilla.jpg')}`,
     sameAs: [
       'https://github.com/elizersoldevilla',
@@ -108,22 +126,18 @@ const ogImageURL = `${siteURL}${withBase(ogImage)}`;
       'https://twitter.com/Ejbike2',
       'https://www.instagram.com/elizersoldevilla/'
     ],
-    jobTitle: 'IT Technician / Programmer',
+    jobTitle: 'Full-Stack Developer / IT Technician',
     worksFor: {
       '@type': 'Organization',
       name: 'Taguig City General Hospital'
     },
-    knowsAbout: ['PHP', 'Laravel', 'Vue.js', 'MySQL', 'PostgreSQL', 'JavaScript', 'TypeScript', 'System Architecture', 'Database Design', 'API Development'],
-    alumniOf: {
-      '@type': 'EducationalOrganization',
-      name: 'Taguig City University'
-    }
+    knowsAbout: ['PHP', 'Laravel', 'Vue.js', 'MySQL', 'PostgreSQL', 'JavaScript', 'TypeScript', 'System Architecture', 'Database Design', 'API Development']
   }, null, 2)}></script>
 </head>
 <body class="font-sans antialiased">
   <a
     href="#main"
-    class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-lg focus:bg-primary-500 focus:px-4 focus:py-2 focus:text-white"
+    class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-md focus:bg-primary-700 focus:px-4 focus:py-2 focus:text-white"
   >
     Skip to main content
   </a>
@@ -131,11 +145,8 @@ const ogImageURL = `${siteURL}${withBase(ogImage)}`;
   <!-- Header -->
   <Header />
 
-  <!-- Theme Toggle -->
-  <ThemeToggle />
-
   <!-- Main Content -->
-  <main id="main" class="lg:pl-72 min-h-screen">
+  <main id="main" class="min-h-screen">
     <slot />
   </main>
 
@@ -144,7 +155,7 @@ const ogImageURL = `${siteURL}${withBase(ogImage)}`;
 
   <!-- Back to Top -->
   <button
-    class="back-to-top fixed bottom-6 right-6 z-40 w-12 h-12 rounded-full bg-primary-500 text-white flex items-center justify-center shadow-lg opacity-0 invisible translate-y-4 transition-all duration-300 hover:bg-primary-600 hover:scale-105 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 dark:focus:ring-offset-dark-bg"
+    class="back-to-top fixed bottom-6 right-6 z-40 flex h-11 w-11 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-700 opacity-0 invisible translate-y-4 transition-all duration-300 hover:border-slate-300 hover:text-slate-900 focus:outline-none focus:ring-2 focus:ring-primary-500 dark:border-dark-border dark:bg-dark-card dark:text-slate-200 dark:hover:text-white"
     aria-label="Scroll to top"
   >
     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 10l7-7m0 0l7 7m-7-7v18" /></svg>
@@ -152,14 +163,6 @@ const ogImageURL = `${siteURL}${withBase(ogImage)}`;
 
   <!-- Global Scripts -->
   <script>
-    // Static import inside the client script. A frontmatter import is stripped
-    // from the browser bundle, and a dynamic import() gets rewritten by Astro,
-    // so this is the only form that reliably reaches the page.
-    import { initTilt } from '@/utils/tilt';
-
-    // Site-wide 3D depth. initTilt skips coarse pointers and reduced-motion
-    // users, so this is safe to call unconditionally.
-    initTilt();
 
     // Back to top button
     const backToTop = document.querySelector('.back-to-top');
@@ -173,8 +176,10 @@ const ogImageURL = `${siteURL}${withBase(ogImage)}`;
       }
     });
 
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
     backToTop.addEventListener('click', () => {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
     });
 
     // Active nav link on scroll
@@ -186,9 +191,12 @@ const ogImageURL = `${siteURL}${withBase(ogImage)}`;
         if (entry.isIntersecting) {
           const id = entry.target.getAttribute('id');
           navLinks.forEach(link => {
-            link.classList.toggle('text-white', link.getAttribute('href') === `#${id}`);
-            link.classList.toggle('bg-gray-800/50', link.getAttribute('href') === `#${id}`);
-            link.classList.toggle('dark:bg-gray-700/50', link.getAttribute('href') === `#${id}`);
+            // Header hrefs carry the deployment base (e.g. /elizerporfolio.io/#about)
+            // so they also work from project pages; match on the hash suffix.
+            const active = (link.getAttribute('href') || '').endsWith(`#${id}`);
+            link.classList.toggle('nav-active', active);
+            if (active) link.setAttribute('aria-current', 'true');
+            else link.removeAttribute('aria-current');
           });
         }
       });
@@ -205,15 +213,23 @@ const ogImageURL = `${siteURL}${withBase(ogImage)}`;
         const target = document.querySelector(targetId);
         if (target) {
           e.preventDefault();
-          target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          target.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+          history.replaceState(null, '', targetId);
           target.focus({ preventScroll: true });
         }
       });
     });
 
-    // Site-wide 3D depth. initTilt skips coarse pointers and reduced-motion
-    // users, so this is safe to call unconditionally.
-    initTilt();
+    // Subtle scroll reveal (reduced-motion handled in CSS).
+    const revealObserver = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('is-visible');
+          revealObserver.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.12 });
+    document.querySelectorAll('.reveal').forEach((el) => revealObserver.observe(el));
   </script>
 </body>
 </html>

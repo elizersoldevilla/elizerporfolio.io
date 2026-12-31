@@ -9,52 +9,45 @@ export default {
   theme: {
     extend: {
       colors: {
+        // One refined accent: deep teal-blue derived from the original sky blue.
         primary: {
-          50: '#eef8ff',
-          100: '#d9f0ff',
-          200: '#b8e0ff',
-          300: '#87c8ff',
-          400: '#4dafff',
-          500: '#149ddd',
-          600: '#0d7fc9',
-          700: '#0b64a1',
-          800: '#0d5182',
-          900: '#10436a',
-          950: '#0c2a48',
+          50: '#eef7f9',
+          100: '#d7ecf1',
+          200: '#b3d9e3',
+          300: '#7fc0d1',
+          400: '#45a0b8',
+          500: '#1d829c',
+          600: '#156b83',
+          700: '#12576c',
+          800: '#104758',
+          900: '#0e3a49',
+          950: '#082631',
+        },
+        ink: {
+          900: '#0b1220',
+          800: '#111a2c',
+          700: '#1c2942',
         },
         dark: {
-          bg: '#040b14',
-          card: '#0d1321',
-          border: '#1e293b',
+          bg: '#0a0f1a',
+          card: '#101826',
+          border: '#22304a',
         }
       },
       fontFamily: {
         sans: ['Inter', 'system-ui', 'sans-serif'],
-        heading: ['Poppins', 'system-ui', 'sans-serif'],
+        heading: ['Inter', 'system-ui', 'sans-serif'],
+        mono: ['"IBM Plex Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
       },
       animation: {
         'fade-in': 'fadeIn 0.5s ease-out',
         'slide-up': 'slideUp 0.5s ease-out',
-        'slide-down': 'slideDown 0.5s ease-out',
-        'scale-in': 'scaleIn 0.3s ease-out',
-        'spin-slow': 'spin 3s linear infinite',
       },
       keyframes: {
-        fadeIn: {
-          '0%': { opacity: '0' },
-          '100%': { opacity: '1' },
-        },
+        fadeIn: { '0%': { opacity: '0' }, '100%': { opacity: '1' } },
         slideUp: {
-          '0%': { transform: 'translateY(20px)', opacity: '0' },
+          '0%': { transform: 'translateY(16px)', opacity: '0' },
           '100%': { transform: 'translateY(0)', opacity: '1' },
-        },
-        slideDown: {
-          '0%': { transform: 'translateY(-20px)', opacity: '0' },
-          '100%': { transform: 'translateY(0)', opacity: '1' },
-        },
-        scaleIn: {
-          '0%': { transform: 'scale(0.95)', opacity: '0' },
-          '100%': { transform: 'scale(1)', opacity: '1' },
         },
       },
     },

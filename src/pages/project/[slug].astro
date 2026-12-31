@@ -1,6 +1,6 @@
 ---
 // Project Detail Page
-import { getCollection, getEntryBySlug } from 'astro:content';
+import { getCollection } from 'astro:content';
 import Layout from '@/layouts/Layout.astro';
 import RelatedProjects from '@/components/RelatedProjects.astro';
 import { withBase, imageSrc } from '@/utils/paths';
@@ -14,6 +14,22 @@ export async function getStaticPaths() {
 }
 
 const { project } = Astro.props;
+
+// Prev/next in the same featured-first order as the portfolio grid.
+const ordered = (await getCollection('projects')).sort((a, b) => {
+  if (a.data.featured !== b.data.featured) return a.data.featured ? -1 : 1;
+  return new Date(b.data.startDate).getTime() - new Date(a.data.startDate).getTime();
+});
+const idx = ordered.findIndex((p) => p.slug === project.slug);
+const prev = idx > 0 ? ordered[idx - 1] : null;
+const next = idx >= 0 && idx < ordered.length - 1 ? ordered[idx + 1] : null;
+// Role line for the Problem / Role / Outcome summary. TCGH systems carry
+// Ej's hospital role; everything else uses his portfolio positioning.
+const role = project.slug.startsWith('tcgh-')
+  ? 'IT Technician / Programmer, Taguig City General Hospital'
+  : 'Full-stack developer';
+const fmt = (d?: string) =>
+  d ? new Date(d).toLocaleDateString('en-US', { month: 'long', year: 'numeric' }) : 'Present';
 ---
 
 <!-- No canonicalURL override: Layout derives the canonical from
@@ -21,25 +37,36 @@ const { project } = Astro.props;
 <Layout
   title={project.data.title}
   description={project.data.description}
+  ogImage={project.data.image}
+  ogType="article"
 >
-  <article class="lg:pl-72">
+  <article>
     <!-- Hero Section -->
     <section class="relative min-h-[50vh] flex items-end">
       <div class="absolute inset-0 z-0">
-        <img src={imageSrc(project.data.image)} alt="" class="w-full h-full object-cover" />
+        <img src={imageSrc(project.data.image)} alt={`Screenshot of ${project.data.title}`} class="w-full h-full object-cover" width="1600" height="900" fetchpriority="high" decoding="async" />
         <div class="absolute inset-0 bg-gradient-to-t from-dark-bg/90 via-dark-bg/50 to-transparent"></div>
       </div>
 
       <div class="container-custom relative z-10 pb-16 text-white">
         <div class="max-w-4xl">
-          <span class="inline-block px-3 py-1 rounded-full bg-primary-500/20 text-primary-300 text-sm font-medium mb-4">
-            {project.data.category.charAt(0).toUpperCase() + project.data.category.slice(1)} Project
-          </span>
-          <h1 class="text-4xl sm:text-5xl lg:text-6xl font-heading font-bold mb-4">{project.data.title}</h1>
-          <p class="text-xl text-gray-300 mb-6 max-w-2xl">{project.data.description}</p>
+          <nav aria-label="Breadcrumb" class="mb-6 text-sm text-slate-300">
+            <ol class="flex flex-wrap items-center gap-2">
+              <li><a href={withBase('/')} class="hover:text-white hover:underline">Home</a></li>
+              <li aria-hidden="true">/</li>
+              <li><a href={withBase('/#portfolio')} class="hover:text-white hover:underline">Projects</a></li>
+              <li aria-hidden="true">/</li>
+              <li aria-current="page" class="font-medium text-white">{project.data.title}</li>
+            </ol>
+          </nav>
+          <p class="mb-4 font-mono text-xs uppercase tracking-[0.18em] text-primary-200">
+            {project.data.category} project{project.data.featured ? ' · Featured' : ''}
+          </p>
+          <h1 class="text-4xl sm:text-5xl lg:text-6xl font-heading font-bold tracking-tight mb-4">{project.data.title}</h1>
+          <p class="text-xl text-slate-300 mb-6 max-w-2xl">{project.data.description}</p>
 
           <div class="flex flex-wrap gap-4 mb-8">
-            <span class="badge-primary">{new Date(project.data.startDate).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })} – {project.data.endDate ? new Date(project.data.endDate).toLocaleDateString('en-US', { month: 'long', year: 'numeric' }) : 'Present'}</span>
+            <span class="badge-primary">{fmt(project.data.startDate)} – {fmt(project.data.endDate)}</span>
             <span class="badge badge-success">{project.data.status.charAt(0).toUpperCase() + project.data.status.slice(1).replace('-', ' ')}</span>
           </div>
 
@@ -56,9 +83,9 @@ const { project } = Astro.props;
                 View Code
               </a>
             )}
-            <a href={import.meta.env.BASE_URL} class="btn-secondary flex items-center gap-2">
+            <a href={withBase('/#portfolio')} class="btn-secondary flex items-center gap-2">
               <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" /></svg>
-              Back to Portfolio
+              Back to all projects
             </a>
           </div>
         </div>
@@ -67,27 +94,43 @@ const { project } = Astro.props;
 
     <!-- Project Details -->
     <section class="section bg-white dark:bg-dark-bg">
-      <div class="container-custom lg:pl-72">
+      <div class="container-custom">
         <div class="grid lg:grid-cols-3 gap-12">
           <!-- Main Content -->
           <div class="lg:col-span-2 space-y-12">
+            <!-- Problem / Role / Outcome lead the case study -->
+            <div class="grid gap-px overflow-hidden rounded-lg border border-slate-200 bg-slate-200 dark:border-dark-border dark:bg-dark-border sm:grid-cols-3">
+              <div class="bg-white p-5 dark:bg-dark-card">
+                <h2 class="font-mono text-xs font-medium uppercase tracking-[0.18em] text-primary-700 dark:text-primary-300">Problem</h2>
+                <p class="mt-2 text-slate-600 dark:text-slate-300">{project.data.description}</p>
+              </div>
+              <div class="bg-white p-5 dark:bg-dark-card">
+                <h2 class="font-mono text-xs font-medium uppercase tracking-[0.18em] text-primary-700 dark:text-primary-300">Role</h2>
+                <p class="mt-2 text-slate-600 dark:text-slate-300">{role}</p>
+              </div>
+              <div class="bg-white p-5 dark:bg-dark-card">
+                <h2 class="font-mono text-xs font-medium uppercase tracking-[0.18em] text-primary-700 dark:text-primary-300">Outcome</h2>
+                <p class="mt-2 text-slate-600 dark:text-slate-300">{project.data.outcomes?.[0] ?? 'See highlights below.'}</p>
+              </div>
+            </div>
+
             {project.data.longDescription && (
               <div class="prose prose-lg dark:prose-invert max-w-none">
-                <h2 class="text-2xl font-heading font-bold text-gray-900 dark:text-white mb-4">Overview</h2>
-                <p class="text-gray-600 dark:text-gray-300 leading-relaxed">{project.data.longDescription}</p>
+                <h2 class="text-2xl font-heading font-bold tracking-tight text-slate-900 dark:text-white mb-4">Overview</h2>
+                <p class="text-slate-600 dark:text-slate-300 leading-relaxed">{project.data.longDescription}</p>
               </div>
             )}
 
             {project.data.highlights && project.data.highlights.length > 0 && (
               <div>
-                <h2 class="text-2xl font-heading font-bold text-gray-900 dark:text-white mb-6">Key Highlights</h2>
+                <h2 class="text-2xl font-heading font-bold tracking-tight text-slate-900 dark:text-white mb-6">Key Highlights</h2>
                 <ul class="space-y-3" role="list">
                   {project.data.highlights.map(highlight => (
-                    <li class="flex items-start gap-3 p-4 bg-gray-50 dark:bg-dark-card rounded-xl border border-gray-100 dark:border-dark-border">
+                    <li class="flex items-start gap-3 p-4 bg-slate-50 dark:bg-dark-card rounded-lg border border-slate-100 dark:border-dark-border">
                       <div class="w-8 h-8 rounded-lg bg-primary-500/10 flex items-center justify-center flex-shrink-0">
                         <svg class="w-5 h-5 text-primary-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" /></svg>
                       </div>
-                      <span class="text-gray-600 dark:text-gray-300">{highlight}</span>
+                      <span class="text-slate-600 dark:text-slate-300">{highlight}</span>
                     </li>
                   ))}
                 </ul>
@@ -96,14 +139,14 @@ const { project } = Astro.props;
 
             {project.data.challenges && project.data.challenges.length > 0 && (
               <div>
-                <h2 class="text-2xl font-heading font-bold text-gray-900 dark:text-white mb-6">Challenges Overcome</h2>
+                <h2 class="text-2xl font-heading font-bold tracking-tight text-slate-900 dark:text-white mb-6">Challenges Overcome</h2>
                 <ul class="space-y-3" role="list">
                   {project.data.challenges.map(challenge => (
-                    <li class="flex items-start gap-3 p-4 bg-yellow-50 dark:bg-yellow-900/20 rounded-xl border border-yellow-100 dark:border-yellow-800">
+                    <li class="flex items-start gap-3 p-4 bg-yellow-50 dark:bg-yellow-900/20 rounded-lg border border-yellow-100 dark:border-yellow-800">
                       <div class="w-8 h-8 rounded-lg bg-yellow-500/10 flex items-center justify-center flex-shrink-0">
                         <svg class="w-5 h-5 text-yellow-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
                       </div>
-                      <span class="text-gray-700 dark:text-gray-300">{challenge}</span>
+                      <span class="text-slate-700 dark:text-slate-300">{challenge}</span>
                     </li>
                   ))}
                 </ul>
@@ -112,14 +155,14 @@ const { project } = Astro.props;
 
             {project.data.outcomes && project.data.outcomes.length > 0 && (
               <div>
-                <h2 class="text-2xl font-heading font-bold text-gray-900 dark:text-white mb-6">Outcomes & Results</h2>
+                <h2 class="text-2xl font-heading font-bold tracking-tight text-slate-900 dark:text-white mb-6">Outcomes & Results</h2>
                 <ul class="space-y-3" role="list">
                   {project.data.outcomes.map(outcome => (
-                    <li class="flex items-start gap-3 p-4 bg-green-50 dark:bg-green-900/20 rounded-xl border border-green-100 dark:border-green-800">
+                    <li class="flex items-start gap-3 p-4 bg-green-50 dark:bg-green-900/20 rounded-lg border border-green-100 dark:border-green-800">
                       <div class="w-8 h-8 rounded-lg bg-green-500/10 flex items-center justify-center flex-shrink-0">
                         <svg class="w-5 h-5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
                       </div>
-                      <span class="text-gray-700 dark:text-gray-300">{outcome}</span>
+                      <span class="text-slate-700 dark:text-slate-300">{outcome}</span>
                     </li>
                   ))}
                 </ul>
@@ -129,11 +172,11 @@ const { project } = Astro.props;
             <!-- Gallery -->
             {project.data.images && project.data.images.length > 1 && (
               <div>
-                <h2 class="text-2xl font-heading font-bold text-gray-900 dark:text-white mb-6">Project Gallery</h2>
+                <h2 class="text-2xl font-heading font-bold tracking-tight text-slate-900 dark:text-white mb-6">Project Gallery</h2>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {project.data.images.map((image, index) => (
-                    <div class="relative aspect-video rounded-xl overflow-hidden">
-                      <img src={imageSrc(image)} alt={`${project.data.title} - Screenshot ${index + 1}`} class="w-full h-full object-cover hover:scale-105 transition-transform duration-300" loading="lazy" />
+                    <div class="relative aspect-video rounded-lg overflow-hidden">
+                      <img src={imageSrc(image)} alt={`${project.data.title} — screenshot ${index + 1}`} class="w-full h-full object-cover hover:scale-105 transition-transform duration-300" width="800" height="450" loading="lazy" decoding="async" />
                     </div>
                   ))}
                 </div>
@@ -142,40 +185,40 @@ const { project } = Astro.props;
           </div>
 
           <!-- Sidebar -->
-          <div class="space-y-6">
+          <div class="space-y-6 lg:sticky lg:top-24 lg:self-start">
             <!-- Tech Stack -->
-            <div class="card p-6 sticky top-24">
-              <h3 class="text-lg font-heading font-bold text-gray-900 dark:text-white mb-4 flex items-center gap-2">
+            <div class="card p-6">
+              <h3 class="text-lg font-heading font-bold tracking-tight text-slate-900 dark:text-white mb-4 flex items-center gap-2">
                 <svg class="w-5 h-5 text-primary-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 16l4-16M6 12a4 4 0 11-8 0 4 4 0 018 0z" /></svg>
                 Tech Stack
               </h3>
               <div class="flex flex-wrap gap-2">
                 {project.data.technologies.map(tech => (
-                  <span class="badge-primary">{tech}</span>
+                  <span class="tech-tag">{tech}</span>
                 ))}
               </div>
             </div>
 
             <!-- Project Info -->
-            <div class="card p-6 sticky top-24">
-              <h3 class="text-lg font-heading font-bold text-gray-900 dark:text-white mb-4 flex items-center gap-2">
+            <div class="card p-6">
+              <h3 class="text-lg font-heading font-bold tracking-tight text-slate-900 dark:text-white mb-4 flex items-center gap-2">
                 <svg class="w-5 h-5 text-primary-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
                 Project Info
               </h3>
               <dl class="space-y-4">
                 <div>
-                  <dt class="text-sm text-gray-500 dark:text-gray-400">Category</dt>
-                  <dd class="font-medium text-gray-900 dark:text-white capitalize">{project.data.category}</dd>
+                  <dt class="text-sm text-slate-500 dark:text-slate-400">Category</dt>
+                  <dd class="font-medium text-slate-900 dark:text-white capitalize">{project.data.category}</dd>
                 </div>
                 <div>
-                  <dt class="text-sm text-gray-500 dark:text-gray-400">Duration</dt>
-                  <dd class="font-medium text-gray-900 dark:text-white">
-                    {new Date(project.data.startDate).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })} – {project.data.endDate ? new Date(project.data.endDate).toLocaleDateString('en-US', { month: 'long', year: 'numeric' }) : 'Present'}
+                  <dt class="text-sm text-slate-500 dark:text-slate-400">Duration</dt>
+                  <dd class="font-medium text-slate-900 dark:text-white">
+                    {fmt(project.data.startDate)} – {fmt(project.data.endDate)}
                   </dd>
                 </div>
                 <div>
-                  <dt class="text-sm text-gray-500 dark:text-gray-400">Status</dt>
-                  <dd class="font-medium text-gray-900 dark:text-white capitalize">{project.data.status.replace('-', ' ')}</dd>
+                  <dt class="text-sm text-slate-500 dark:text-slate-400">Status</dt>
+                  <dd class="font-medium text-slate-900 dark:text-white capitalize">{project.data.status.replace('-', ' ')}</dd>
                 </div>
               </dl>
             </div>
@@ -184,17 +227,37 @@ const { project } = Astro.props;
       </div>
     </section>
 
+    <!-- Prev / next + contact CTA -->
+    <section class="section bg-white dark:bg-dark-bg !py-12">
+      <div class="container-custom">
+        <nav aria-label="More projects" class="grid gap-4 sm:grid-cols-2">
+          {prev ? (
+            <a href={withBase(`/project/${prev.slug}/`)} class="card group p-5 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500">
+              <span class="text-sm text-slate-500 dark:text-slate-400">← Previous project</span>
+              <span class="mt-1 block font-heading font-bold tracking-tight text-slate-900 group-hover:text-primary-700 dark:text-white dark:group-hover:text-primary-300">{prev.data.title}</span>
+            </a>
+          ) : <span></span>}
+          {next && (
+            <a href={withBase(`/project/${next.slug}/`)} class="card group p-5 text-right focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500">
+              <span class="text-sm text-slate-500 dark:text-slate-400">Next project →</span>
+              <span class="mt-1 block font-heading font-bold tracking-tight text-slate-900 group-hover:text-primary-700 dark:text-white dark:group-hover:text-primary-300">{next.data.title}</span>
+            </a>
+          )}
+        </nav>
+        <div class="mt-10 rounded-lg bg-ink-900 px-6 py-10 text-center text-white dark:border dark:border-dark-border">
+          <h2 class="font-heading text-2xl font-bold sm:text-3xl">Need a system like this for your team?</h2>
+          <p class="mx-auto mt-2 max-w-xl text-slate-300">I build internal platforms end to end — requirements, database, UI, deployment, and support.</p>
+          <a href={withBase('/#contact')} class="btn mt-6 bg-white text-ink-900 hover:bg-slate-100 focus:ring-white">Get in touch</a>
+        </div>
+      </div>
+    </section>
+
     <!-- Related Projects -->
-    <section class="section bg-gray-50 dark:bg-dark-card">
-      <div class="container-custom lg:pl-72">
-        <h2 class="text-3xl font-heading font-bold text-gray-900 dark:text-white text-center mb-12">Related Projects</h2>
-        <RelatedProjects currentSlug={project.slug} />
+    <section class="section bg-slate-50 dark:bg-ink-900">
+      <div class="container-custom">
+        <h2 class="section-title mb-10">Related projects</h2>
+        <RelatedProjects currentSlug={project.slug} category={project.data.category} technologies={project.data.technologies} />
       </div>
     </section>
   </article>
 </Layout>
-
-<script>
-  // Simple related projects component inline
-  // This will be enhanced with a proper component
-</script>
